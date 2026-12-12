@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">TradeLedger</string>
+    <string name="nav_sales">Sales</string>
+    <string name="nav_invoices">Invoices</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_catalog">Catalog</string>
+    <string name="nav_staff">Salary</string>
+    <string name="action_new_invoice">New Invoice</string>
+    <string name="action_save_invoice">Save Invoice</string>
+    <string name="action_record_payment">Record Payment</string>
+    <string name="action_share_invoice">Share Receipt</string>
+    <string name="action_share_report">Share Daily Report</string>
+    <string name="action_shop_settings">Shop Settings</string>
+    <string name="payment_cash">Cash</string>
+    <string name="payment_digital">Digital</string>
+    <string name="payment_credit">Credit</string>
+    <string name="empty_invoices_title">No invoices yet</string>
+    <string name="empty_invoices_subtitle">Create your first customizable invoice in seconds and record cash or digital payments.</string>
+    <string name="empty_catalog_title">Build your quick catalog</string>
+    <string name="empty_catalog_subtitle">Add items you sell often so you can tap to add them to any invoice.</string>
+</resources>

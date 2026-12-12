@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Shop profile, branding, invoice counter, and optional Shop Access PIN metadata scoped to an authenticated owner.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of the shop owner (must match shopId)." },
+        "ownerEmail": { "type": "string", "description": "Authenticated owner email address." },
+        "businessName": { "type": "string", "description": "Shop display name." },
+        "tagline": { "type": "string", "description": "Optional shop tagline." },
+        "address": { "type": "string", "description": "Shop address or stall location." },
+        "phone": { "type": "string", "description": "Business phone number." },
+        "taxIdLabel": { "type": "string", "description": "Tax identifier label (e.g. Tax / GST ID)." },
+        "taxIdValue": { "type": "string", "description": "Business tax or GST registration number." },
+        "currencySymbol": { "type": "string", "description": "Default currency symbol (defaults to ₹)." },
+        "defaultTaxRate": { "type": "number", "description": "Default tax percentage (0-100)." },
+        "invoicePrefix": { "type": "string", "description": "Prefix for generated invoice numbers." },
+        "nextInvoiceSequence": { "type": "integer", "description": "Next sequential invoice number (>= 1)." },
+        "footerNote": { "type": "string", "description": "Receipt footer message." },
+        "accentTemplate": { "type": "string", "enum": ["EMERALD", "AMBER", "SLATE", "CLASSIC"], "description": "Default invoice color theme." },
+        "showTaxBreakdown": { "type": "boolean", "description": "Whether tax breakdown appears on receipts." },
+        "showDigitalPayHint": { "type": "boolean", "description": "Whether UPI/digital pay handle appears on unpaid bills." },
+        "digitalPayHandle": { "type": "string", "description": "Shop UPI ID or digital pay handle." },
+        "accessPinHash": { "type": "string", "description": "Optional salted SHA-256 hash of Shop Access PIN." },
+        "accessPinSalt": { "type": "string", "description": "Random salt for Shop Access PIN hash." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when shop was created (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when shop was last updated (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "ownerUid",
+        "businessName",
+        "taxIdLabel",
+        "currencySymbol",
+        "defaultTaxRate",
+        "invoicePrefix",
+        "nextInvoiceSequence",
+        "accentTemplate",
+        "showTaxBreakdown",
+        "showDigitalPayHint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Quick-pick product or service item belonging to a single shop.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "description": "Owning shop UID." },
+        "name": { "type": "string", "description": "Item name." },
+        "sku": { "type": "string", "description": "Optional SKU code." },
+        "unitPrice": { "type": "number", "description": "Price per unit." },
+        "unitLabel": { "type": "string", "description": "Unit label (pcs, kg, L, etc.)." },
+        "category": { "type": "string", "description": "Item category." },
+        "stockQty": { "type": "number", "description": "Current stock quantity (>= 0)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["shopId", "name", "unitPrice", "unitLabel", "category", "stockQty", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Sales invoice header scoped to a shop.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "description": "Owning shop UID." },
+        "invoiceNumber": { "type": "string", "description": "Formatted invoice number." },
+        "customerName": { "type": "string", "description": "Customer display name." },
+        "customerPhone": { "type": "string", "description": "Optional customer phone." },
+        "subtotal": { "type": "number", "description": "Line items subtotal." },
+        "discountAmount": { "type": "number", "description": "Discount amount applied." },
+        "discountIsPercent": { "type": "boolean", "description": "Whether discount input is percentage." },
+        "discountInput": { "type": "number", "description": "Raw discount input value." },
+        "taxRate": { "type": "number", "description": "Tax rate percentage." },
+        "taxAmount": { "type": "number", "description": "Computed tax amount." },
+        "totalAmount": { "type": "number", "description": "Final grand total." },
+        "paidAmount": { "type": "number", "description": "Total amount paid so far." },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PARTIAL", "UNPAID"], "description": "Current payment status." },
+        "primaryMethod": { "type": "string", "enum": ["CASH", "DIGITAL", "CREDIT", "MIXED"], "description": "Primary payment method." },
+        "notes": { "type": "string", "description": "Optional invoice notes." },
+        "headerTitle": { "type": "string", "description": "Document header title." },
+        "accentTheme": { "type": "string", "enum": ["EMERALD", "AMBER", "SLATE", "CLASSIC"], "description": "Invoice accent theme." },
+        "showBusinessPhone": { "type": "boolean", "description": "Whether shop phone is shown." },
+        "showTaxId": { "type": "boolean", "description": "Whether Tax/GST ID is shown." },
+        "createdAtMillis": { "type": "integer", "description": "Invoice issue timestamp in epoch milliseconds." },
+        "dayKey": { "type": "string", "description": "yyyy-MM-dd date key for daily reports." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "shopId",
+        "invoiceNumber",
+        "customerName",
+        "subtotal",
+        "discountAmount",
+        "discountIsPercent",
+        "discountInput",
+        "taxRate",
+        "taxAmount",
+        "totalAmount",
+        "paidAmount",
+        "paymentStatus",
+        "primaryMethod",
+        "headerTitle",
+        "accentTheme",
+        "showBusinessPhone",
+        "showTaxId",
+        "createdAtMillis",
+        "dayKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvoiceItem": {
+      "title": "InvoiceItem",
+      "description": "Line item belonging to a shop's invoice.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "description": "Owning shop UID." },
+        "invoiceId": { "type": "string", "description": "Parent invoice document ID." },
+        "catalogItemId": { "type": "string", "description": "Optional linked catalog item document ID." },
+        "name": { "type": "string", "description": "Line item name." },
+        "quantity": { "type": "number", "description": "Item quantity (> 0)." },
+        "unitLabel": { "type": "string", "description": "Unit label." },
+        "unitPrice": { "type": "number", "description": "Price per unit." },
+        "lineTotal": { "type": "number", "description": "Line total amount." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["shopId", "invoiceId", "name", "quantity", "unitLabel", "unitPrice", "lineTotal", "createdAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Cash or UPI/Digital payment recorded against a shop invoice.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "description": "Owning shop UID." },
+        "invoiceId": { "type": "string", "description": "Parent invoice document ID." },
+        "amount": { "type": "number", "description": "Payment amount (> 0)." },
+        "method": { "type": "string", "enum": ["CASH", "DIGITAL"], "description": "Payment method." },
+        "digitalChannel": { "type": "string", "description": "Digital channel (UPI, QR Scan, Card, Bank Transfer)." },
+        "referenceCode": { "type": "string", "description": "Optional transaction reference." },
+        "recordedAtMillis": { "type": "integer", "description": "Payment timestamp in epoch milliseconds." },
+        "dayKey": { "type": "string", "description": "yyyy-MM-dd date key for daily reports." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["shopId", "invoiceId", "amount", "method", "recordedAtMillis", "dayKey", "createdAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Staff member profile for salary tracking scoped to a shop.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "description": "Owning shop UID." },
+        "name": { "type": "string", "description": "Staff member name." },
+        "role": { "type": "string", "description": "Staff role or position." },
+        "salaryType": { "type": "string", "enum": ["DAILY", "MONTHLY"], "description": "Daily wage or monthly salary." },
+        "salaryAmount": { "type": "number", "description": "Base wage or monthly salary amount." },
+        "createdAtMillis": { "type": "integer", "description": "Creation time in epoch milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["shopId", "name", "role", "salaryType", "salaryAmount", "createdAtMillis", "createdAt", "updatedAt"]
+    },
+    "StaffSalaryPayment": {
+      "title": "StaffSalaryPayment",
+      "description": "Salary or advance disbursement recorded for a shop staff member.",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "description": "Owning shop UID." },
+        "staffId": { "type": "string", "description": "Parent staff member document ID." },
+        "amount": { "type": "number", "description": "Salary payment amount (> 0)." },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI"], "description": "Disbursement mode (Cash or UPI)." },
+        "note": { "type": "string", "description": "Optional payment note." },
+        "periodKey": { "type": "string", "description": "Period key (yyyy-MM-dd or yyyy-MM)." },
+        "paidAtMillis": { "type": "integer", "description": "Payment time in epoch milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["shopId", "staffId", "amount", "paymentMode", "periodKey", "paidAtMillis", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Authenticated shop profile and branding document, strictly scoped to request.auth.uid == shopId."
+    },
+    "/shops/{shopId}/catalogItems/{itemId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Shop-scoped quick catalog items."
+    },
+    "/shops/{shopId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Shop-scoped sales invoices."
+    },
+    "/shops/{shopId}/invoiceItems/{itemId}": {
+      "schema": { "$ref": "#/entities/InvoiceItem" },
+      "description": "Line items belonging to invoices of the shop."
+    },
+    "/shops/{shopId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Customer payments collected by the shop."
+    },
+    "/shops/{shopId}/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Shop staff members."
+    },
+    "/shops/{shopId}/staffPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/StaffSalaryPayment" },
+      "description": "Salary and advance payments made to shop staff."
+    }
+  }
+}

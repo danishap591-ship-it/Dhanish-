@@ -1,0 +1,6 @@
+{
+  "name": "TradeLedger",
+  "description": "Daily sales, stock inventory, customer credit ledger, and expense tracker for small-scale traders and local businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

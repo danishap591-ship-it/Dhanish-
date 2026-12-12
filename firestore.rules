@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isShopOwner(shopId) {
+      return isSignedIn() && request.auth.uid == shopId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTheme(theme) {
+      return theme in ['EMERALD', 'AMBER', 'SLATE', 'CLASSIC'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidShopProfile(data, shopId) {
+      return data.ownerUid is string && data.ownerUid == shopId &&
+             (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 150)) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100 &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 150)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             data.taxIdLabel is string && data.taxIdLabel.size() >= 1 && data.taxIdLabel.size() <= 40 &&
+             (!('taxIdValue' in data) || (data.taxIdValue is string && data.taxIdValue.size() <= 60)) &&
+             data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 8 &&
+             data.defaultTaxRate is number && data.defaultTaxRate >= 0 && data.defaultTaxRate <= 100 &&
+             data.invoicePrefix is string && data.invoicePrefix.size() >= 1 && data.invoicePrefix.size() <= 12 &&
+             data.nextInvoiceSequence is int && data.nextInvoiceSequence >= 1 &&
+             (!('footerNote' in data) || (data.footerNote is string && data.footerNote.size() <= 250)) &&
+             isValidTheme(data.accentTemplate) &&
+             data.showTaxBreakdown is bool &&
+             data.showDigitalPayHint is bool &&
+             (!('digitalPayHandle' in data) || (data.digitalPayHandle is string && data.digitalPayHandle.size() <= 100)) &&
+             (!('accessPinHash' in data) || (data.accessPinHash is string && data.accessPinHash.size() <= 128)) &&
+             (!('accessPinSalt' in data) || (data.accessPinSalt is string && data.accessPinSalt.size() <= 64)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogItem(data, shopId) {
+      return data.shopId is string && data.shopId == shopId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             (!('sku' in data) || (data.sku is string && data.sku.size() <= 60)) &&
+             data.unitPrice is number && data.unitPrice >= 0 &&
+             data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 20 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.stockQty is number && data.stockQty >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInvoice(data, shopId) {
+      return data.shopId is string && data.shopId == shopId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 32 &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 40)) &&
+             data.subtotal is number && data.subtotal >= 0 &&
+             data.discountAmount is number && data.discountAmount >= 0 &&
+             data.discountIsPercent is bool &&
+             data.discountInput is number && data.discountInput >= 0 &&
+             data.taxRate is number && data.taxRate >= 0 && data.taxRate <= 100 &&
+             data.taxAmount is number && data.taxAmount >= 0 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.totalAmount + 0.01 &&
+             data.paymentStatus in ['PAID', 'PARTIAL', 'UNPAID'] &&
+             data.primaryMethod in ['CASH', 'DIGITAL', 'CREDIT', 'MIXED'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.headerTitle is string && data.headerTitle.size() >= 1 && data.headerTitle.size() <= 40 &&
+             isValidTheme(data.accentTheme) &&
+             data.showBusinessPhone is bool &&
+             data.showTaxId is bool &&
+             data.createdAtMillis is int && data.createdAtMillis > 0 &&
+             data.dayKey is string && data.dayKey.size() == 10 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInvoiceItem(data, shopId) {
+      return data.shopId is string && data.shopId == shopId &&
+             isValidId(data.invoiceId) &&
+             (!('catalogItemId' in data) || isValidId(data.catalogItemId)) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.quantity is number && data.quantity > 0 &&
+             data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 20 &&
+             data.unitPrice is number && data.unitPrice >= 0 &&
+             data.lineTotal is number && data.lineTotal >= 0 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPayment(data, shopId) {
+      return data.shopId is string && data.shopId == shopId &&
+             isValidId(data.invoiceId) &&
+             data.amount is number && data.amount > 0 &&
+             data.method in ['CASH', 'DIGITAL'] &&
+             (!('digitalChannel' in data) || (data.digitalChannel is string && data.digitalChannel.size() <= 40)) &&
+             (!('referenceCode' in data) || (data.referenceCode is string && data.referenceCode.size() <= 80)) &&
+             data.recordedAtMillis is int && data.recordedAtMillis > 0 &&
+             data.dayKey is string && data.dayKey.size() == 10 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidStaffMember(data, shopId) {
+      return data.shopId is string && data.shopId == shopId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.role is string && data.role.size() >= 1 && data.role.size() <= 60 &&
+             data.salaryType in ['DAILY', 'MONTHLY'] &&
+             data.salaryAmount is number && data.salaryAmount >= 0 &&
+             data.createdAtMillis is int && data.createdAtMillis > 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStaffSalaryPayment(data, shopId) {
+      return data.shopId is string && data.shopId == shopId &&
+             isValidId(data.staffId) &&
+             data.amount is number && data.amount > 0 &&
+             data.paymentMode in ['CASH', 'UPI'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.periodKey is string && data.periodKey.size() >= 7 && data.periodKey.size() <= 10 &&
+             data.paidAtMillis is int && data.paidAtMillis > 0 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // Shop Profile Document (strictly owner-scoped, no cross-shop list)
+    match /shops/{shopId} {
+      allow get: if isShopOwner(shopId) && isValidId(shopId);
+      allow list: if false;
+
+      allow create: if isShopOwner(shopId) &&
+                       isValidId(shopId) &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'businessName', 'taxIdLabel', 'currencySymbol',
+                         'defaultTaxRate', 'invoicePrefix', 'nextInvoiceSequence',
+                         'accentTemplate', 'showTaxBreakdown', 'showDigitalPayHint',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerEmail', 'businessName', 'tagline', 'address', 'phone',
+                         'taxIdLabel', 'taxIdValue', 'currencySymbol', 'defaultTaxRate',
+                         'invoicePrefix', 'nextInvoiceSequence', 'footerNote', 'accentTemplate',
+                         'showTaxBreakdown', 'showDigitalPayHint', 'digitalPayHandle',
+                         'accessPinHash', 'accessPinSalt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidShopProfile(incoming(), shopId);
+
+      allow update: if isShopOwner(shopId) &&
+                       isValidId(shopId) &&
+                       isValidShopProfile(incoming(), shopId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'ownerEmail', 'businessName', 'tagline', 'address', 'phone',
+                         'taxIdLabel', 'taxIdValue', 'currencySymbol', 'defaultTaxRate',
+                         'invoicePrefix', 'nextInvoiceSequence', 'footerNote', 'accentTemplate',
+                         'showTaxBreakdown', 'showDigitalPayHint', 'digitalPayHandle',
+                         'accessPinHash', 'accessPinSalt', 'updatedAt'
+                       ]);
+
+      allow delete: if isShopOwner(shopId) && isValidId(shopId);
+
+      // Catalog Items scoped to shop
+      match /catalogItems/{itemId} {
+        allow get: if isShopOwner(shopId) && isValidId(itemId);
+        allow list: if isShopOwner(shopId);
+
+        allow create: if isShopOwner(shopId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'shopId', 'name', 'unitPrice', 'unitLabel',
+                           'category', 'stockQty', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'name', 'sku', 'unitPrice', 'unitLabel',
+                           'category', 'stockQty', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCatalogItem(incoming(), shopId);
+
+        allow update: if isShopOwner(shopId) &&
+                         isValidId(itemId) &&
+                         isValidCatalogItem(incoming(), shopId) &&
+                         incoming().shopId == existing().shopId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'sku', 'unitPrice', 'unitLabel', 'category', 'stockQty', 'updatedAt'
+                         ]);
+
+        allow delete: if isShopOwner(shopId) && isValidId(itemId);
+      }
+
+      // Invoices scoped to shop
+      match /invoices/{invoiceId} {
+        allow get: if isShopOwner(shopId) && isValidId(invoiceId);
+        allow list: if isShopOwner(shopId);
+
+        allow create: if isShopOwner(shopId) &&
+                         isValidId(invoiceId) &&
+                         incoming().keys().hasAll([
+                           'shopId', 'invoiceNumber', 'customerName', 'subtotal',
+                           'discountAmount', 'discountIsPercent', 'discountInput',
+                           'taxRate', 'taxAmount', 'totalAmount', 'paidAmount',
+                           'paymentStatus', 'primaryMethod', 'headerTitle', 'accentTheme',
+                           'showBusinessPhone', 'showTaxId', 'createdAtMillis', 'dayKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'invoiceNumber', 'customerName', 'customerPhone', 'subtotal',
+                           'discountAmount', 'discountIsPercent', 'discountInput',
+                           'taxRate', 'taxAmount', 'totalAmount', 'paidAmount',
+                           'paymentStatus', 'primaryMethod', 'notes', 'headerTitle', 'accentTheme',
+                           'showBusinessPhone', 'showTaxId', 'createdAtMillis', 'dayKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInvoice(incoming(), shopId);
+
+        allow update: if isShopOwner(shopId) &&
+                         isValidId(invoiceId) &&
+                         isValidInvoice(incoming(), shopId) &&
+                         incoming().shopId == existing().shopId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().createdAtMillis == existing().createdAtMillis &&
+                         (
+                           // Action 1: Record payment while invoice is not yet PAID
+                           (
+                             existing().paymentStatus != 'PAID' &&
+                             incoming().paidAmount >= existing().paidAmount &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'paidAmount', 'paymentStatus', 'primaryMethod', 'updatedAt'
+                             ])
+                           ) ||
+                           // Action 2: Customize invoice layout / notes
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'headerTitle', 'accentTheme', 'notes', 'showBusinessPhone', 'showTaxId', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isShopOwner(shopId) && isValidId(invoiceId);
+      }
+
+      // Invoice Line Items scoped to shop & validated against parent invoice
+      match /invoiceItems/{itemId} {
+        allow get: if isShopOwner(shopId) && isValidId(itemId);
+        allow list: if isShopOwner(shopId);
+
+        allow create: if isShopOwner(shopId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'shopId', 'invoiceId', 'name', 'quantity',
+                           'unitLabel', 'unitPrice', 'lineTotal', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'invoiceId', 'catalogItemId', 'name', 'quantity',
+                           'unitLabel', 'unitPrice', 'lineTotal', 'createdAt'
+                         ]) &&
+                         isValidInvoiceItem(incoming(), shopId) &&
+                         existsAfter(/databases/$(database)/documents/shops/$(shopId)/invoices/$(incoming().invoiceId));
+
+        allow update: if false;
+        allow delete: if isShopOwner(shopId) && isValidId(itemId);
+      }
+
+      // Customer Payments scoped to shop & validated against parent invoice
+      match /payments/{paymentId} {
+        allow get: if isShopOwner(shopId) && isValidId(paymentId);
+        allow list: if isShopOwner(shopId);
+
+        allow create: if isShopOwner(shopId) &&
+                         isValidId(paymentId) &&
+                         incoming().keys().hasAll([
+                           'shopId', 'invoiceId', 'amount', 'method',
+                           'recordedAtMillis', 'dayKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'invoiceId', 'amount', 'method',
+                           'digitalChannel', 'referenceCode', 'recordedAtMillis', 'dayKey', 'createdAt'
+                         ]) &&
+                         isValidPayment(incoming(), shopId) &&
+                         existsAfter(/databases/$(database)/documents/shops/$(shopId)/invoices/$(incoming().invoiceId));
+
+        allow update: if false;
+        allow delete: if isShopOwner(shopId) && isValidId(paymentId);
+      }
+
+      // Staff Members scoped to shop
+      match /staff/{staffId} {
+        allow get: if isShopOwner(shopId) && isValidId(staffId);
+        allow list: if isShopOwner(shopId);
+
+        allow create: if isShopOwner(shopId) &&
+                         isValidId(staffId) &&
+                         incoming().keys().hasAll([
+                           'shopId', 'name', 'role', 'salaryType',
+                           'salaryAmount', 'createdAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'name', 'role', 'salaryType',
+                           'salaryAmount', 'createdAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStaffMember(incoming(), shopId);
+
+        allow update: if isShopOwner(shopId) &&
+                         isValidId(staffId) &&
+                         isValidStaffMember(incoming(), shopId) &&
+                         incoming().shopId == existing().shopId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().createdAtMillis == existing().createdAtMillis &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'role', 'salaryType', 'salaryAmount', 'updatedAt'
+                         ]);
+
+        allow delete: if isShopOwner(shopId) && isValidId(staffId);
+      }
+
+      // Staff Salary Payments scoped to shop & validated against parent staff member
+      match /staffPayments/{paymentId} {
+        allow get: if isShopOwner(shopId) && isValidId(paymentId);
+        allow list: if isShopOwner(shopId);
+
+        allow create: if isShopOwner(shopId) &&
+                         isValidId(paymentId) &&
+                         incoming().keys().hasAll([
+                           'shopId', 'staffId', 'amount', 'paymentMode',
+                           'periodKey', 'paidAtMillis', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'shopId', 'staffId', 'amount', 'paymentMode',
+                           'note', 'periodKey', 'paidAtMillis', 'createdAt'
+                         ]) &&
+                         isValidStaffSalaryPayment(incoming(), shopId) &&
+                         existsAfter(/databases/$(database)/documents/shops/$(shopId)/staff/$(incoming().staffId));
+
+        allow update: if false;
+        allow delete: if isShopOwner(shopId) && isValidId(paymentId);
+      }
+    }
+  }
+}
